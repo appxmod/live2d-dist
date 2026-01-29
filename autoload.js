@@ -6,13 +6,12 @@
 // Recommended to use absolute path for live2d_path parameter
 // live2d_path 参数建议使用绝对路径
 
-var live2d_path = (typeof live2d_path!='undefined'?live2d_path:0)||"_live2d_path_";
+live2d_path = (typeof live2d_path!='undefined'?live2d_path:0)||"_live2d_path_";
 if(!live2d_path.endsWith('/')) 
   live2d_path = live2d_path.slice(0, live2d_path.lastIndexOf('/')+1)
-if(!live2d_path.endsWith('/')) {
-  live2d_path = 'https://fastly.jsdelivr.net/npm/live2d-widgets@1.0.0-rc.6/dist/';
-  live2d_path = 'dist/';
-  live2d_path = 'file:///I:/Forge/live2d-widget/demo/dist/';
+if(!live2d_path.endsWith('/')) { // debug
+  // live2d_path = 'https://fastly.jsdelivr.net/npm/live2d-widgets@1.0.0-rc.6/dist/';
+  // live2d_path = 'file:///I:/Forge/live2d-widget/demo/dist/';
   // live2d_path = 'http://127.0.0.1:8080/base/photos/live2d/dist/';
 }
   
