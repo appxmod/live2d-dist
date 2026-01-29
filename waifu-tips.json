@@ -289,6 +289,16 @@
     ],
     "message": "Nep! Nep! 超次元游戏：海王星 系列"
   }, {
+    "name": "bilibili-live",
+    "paths": ["https://fastly.jsdelivr.net/gh/fghrsh/live2d_api/model/bilibili-live/33/index.json"],
+    "message": "是 bilibili-live 哦 ~"
+  }, {
+    "name": "cat.model3",
+    "paths": ["https://fastly.jsdelivr.net/gh/fghrsh/live2d_api/model/籽岷 · 标准模式/cat.model3.json"],
+    "message": "是 bilibili-live 哦 ~"
+  }
+],
+  "modelsx": [{
     "name": "Hiyori",
     "paths": ["https://fastly.jsdelivr.net/gh/Live2D/CubismWebSamples/Samples/Resources/Hiyori/Hiyori.model3.json"],
     "message": "是 Hiyori 哦 ~"

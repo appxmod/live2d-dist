@@ -80,9 +80,9 @@ function loadExternalResource(url, type) {
       // modelPath: 'https://fastly.jsdelivr.net/gh/fghrsh/live2d_api/model',
       // cdnPath: 'https://fastly.jsdelivr.net/gh/fghrsh/live2d_api/',
       cubism2Path: live2d_path + 'live2d.min.js',
-      cubism5Path: 'https://cubism.live2d.com/sdk-web/cubismcore/live2dcubismcore.min.js',
+      cubism5Path: live2d_path + 'Cubisdk5.js',
       tools: ['hitokoto', 'asteroids', 'switch-model', 'switch-texture', 'photo', 'info', 'quit'],
-      logLevel: 'warn',
+      logLevel: 'info',
       drag: 1,
     });
     
