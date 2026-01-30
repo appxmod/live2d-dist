@@ -1675,12 +1675,15 @@ class LAppModel extends L2DBaseModel {
     }
     setRandomExpression() {
         const tmp = [];
-        console.log('expressions::', this.expressions);
+        // console.log('expressions::', this.expressions);
         for (const name in this.expressions) {
             tmp.push(name);
-            console.log('expressions::', name);
+            // console.log('expressions::', name);
         }
-        const no = parseInt(Math.random() * tmp.length);
+        var no = parseInt(Math.random() * tmp.length);
+        while(tmp[no]==this.expressionName) {
+            no = parseInt(Math.random() * tmp.length);
+        }
         this.setExpression(tmp[no]);
     }
     startRandomMotion(name, priority) {
@@ -1733,6 +1736,7 @@ class LAppModel extends L2DBaseModel {
         var _b;
         const motion = this.expressions[name];
         logger.trace('Expression : ' + name);
+        this.expressionName = name;
         (_b = this.expressionManager) === null || _b === void 0 ? void 0 : _b.startMotion(motion, false);
     }
     draw(gl) {
@@ -2224,8 +2228,8 @@ class ModelManager {
                         logger.error('No cubism5Path set, cannot load Cubism 5 Core.');
                         return;
                     }
-                    // await loadExternalResource(this.cubism5Path, 'js');
-                    await fetch(this.cubism5Path).then(e=>e.text()).then(e=>eval(e))
+                    await loadExternalResource(this.cubism5Path, 'js');
+                    // await fetch(this.cubism5Path).then(e=>e.text()).then(e=>eval(e))
                     // const { AppDelegate: Cubism5Model } = await import('./cubism5/index.js');
                 }
                 this.cubism5model = new Cubism5Model();
@@ -2497,14 +2501,16 @@ function registerEventListener(tips) {
         }
     }, 1000);
     window.addEventListener('mouseover', (event) => {
-        var _b;
+        var t = event.target;
+        console.log('mouseover::', t, t.closest(".photo"));
         for (let { selector, text } of tips.mouseover) {
-            if (!((_b = event.target) === null || _b === void 0 ? void 0 : _b.closest(selector)))
+            if (!t.closest(selector))
                 continue;
-            if (lastHoverElement === selector)
-                return;
+            // if (lastHoverElement === selector)
+            //     return;
             lastHoverElement = selector;
             text = randomSelection(text);
+            console.log('text::', text);
             text = text.replace('{text}', event.target.innerText);
             showMessage(text, 4000, 8);
             return;
@@ -2547,9 +2553,13 @@ async function loadWidget(config) {
     var _b;
     localStorage.removeItem('waifu-display');
     sessionStorage.removeItem('waifu-message-priority');
+    // here html
     document.body.insertAdjacentHTML('beforeend', `<div id="waifu">
-       <div id="waifu-canvas">
-         <canvas id="live2d" width="800" height="800"></canvas>
+    <div id="waifu-canvas">
+        <img class="bg" width="300" height="300">
+         <canvas id="live2d" width="800" height="800">
+         </canvas>
+         <img class="fg" width="300" height="300">
        </div>
        <div id="waifu-tool"></div>
      </div>
@@ -2565,7 +2575,7 @@ async function loadWidget(config) {
         tips = JSON.parse(tips);
         models = tips.models;
         registerEventListener(tips);
-        showMessage(welcomeMessage(tips.time, tips.message.welcome, tips.message.referrer), 7000, 11);
+        showMessage(welcomeMessage(tips.time, tips.message.welcome, tips.message.referrer), 2500, 11);
     }
     const model = await ModelManager.initCheck(config, models);
     await model.loadModel('');
@@ -2615,7 +2625,4 @@ function initWidget(config) {
 window.initWidget = initWidget;
 
 // export { initWidget };
-
-// import { initWidget } from './widget.js';
-window.initWidget = initWidget;
 

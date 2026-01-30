@@ -9351,6 +9351,7 @@
          }
          ,
          b._csmSetLogFunction = function() {
+             // wtf??
             //  return b.asm.j.apply(null, arguments)
          }
          ,
@@ -12948,15 +12949,21 @@ var tmp = (function (exports) {
             return fadeWeight;
         }
         setFadeInTime(fadeInSeconds) {
+            if(window.cube_fade)
             this._fadeInSeconds = fadeInSeconds;
+            else this._fadeInSeconds=0.001;
         }
         setFadeOutTime(fadeOutSeconds) {
+            if(window.cube_fade)
             this._fadeOutSeconds = fadeOutSeconds;
+            else this._fadeOutSeconds=0.001;
         }
         getFadeOutTime() {
-            return this._fadeOutSeconds;
+            if(!window.cube_fade) return 0.001;
+            return this.fadeOutSeconds;
         }
         getFadeInTime() {
+            if(!window.cube_fade) return 0.001;
             return this._fadeInSeconds;
         }
         setWeight(weight) {
@@ -17464,8 +17471,18 @@ var tmp = (function (exports) {
         getParameterIndex(parameterId) {
             let parameterIndex;
             const idCount = this._model.parameters.count;
+            if(typeof parameterId=='string') {
+                for (parameterIndex = 0; parameterIndex < idCount; ++parameterIndex) {
+                    if (parameterId == this._parameterIds.at(parameterIndex)._id.s) {
+                        return parameterIndex;
+                    }
+                }
+                // console.log('getParameterIndex::-1', parameterId);
+                // return -1;
+            }
             for (parameterIndex = 0; parameterIndex < idCount; ++parameterIndex) {
-                if (parameterId != this._parameterIds.at(parameterIndex)) {
+                var el = this._parameterIds.at(parameterIndex);
+                if (parameterId != el) {
                     continue;
                 }
                 return parameterIndex;
@@ -17534,13 +17551,28 @@ var tmp = (function (exports) {
         setParameterValueById(parameterId, value, weight = 1.0) {
             const index = this.getParameterIndex(parameterId);
             this.setParameterValueByIndex(index, value, weight);
+            // console.log('index::', parameterId._id||parameterId, index, this.getParameterValueById(parameterId));
+        }
+        setParameterValueByIdRemap(parameterId, value, weight = 1.0) {
+            const index = this.getParameterIndex(parameterId);
+            var min = this.getParameterMinimumValue(index)||0, max = this.getParameterMaximumValue(index)||0;
+            // console.log('min::', min, max);
+            if(max>min) {
+                value = min + value * (max - min);
+            }
+            this.setParameterValueByIndex(index, value, weight);
         }
         addParameterValueByIndex(parameterIndex, value, weight = 1.0) {
             this.setParameterValueByIndex(parameterIndex, this.getParameterValueByIndex(parameterIndex) + value * weight);
         }
-        addParameterValueById(parameterId, value, weight = 1.0) {
+        addParameterValueById(parameterId, value, weight = 1.0,xz=0) {
             const index = this.getParameterIndex(parameterId);
-            this.addParameterValueByIndex(index, value, weight);
+            // if(typeof xx=='undefined')
+            // // if(parameterId=='ParamEyeLSmile')
+            // // if(parameterId=='ParamAngleX')
+            // console.log('index::', parameterId._id||parameterId, index, this.getParameterValueById(parameterId));
+            // if(xz)
+            this.addParameterValueByIndex(index, value, weight); // 这里包括呼吸转头等
         }
         isRepeat(parameterIndex) {
             if (this._notExistParameterValues.isExist(parameterIndex)) {
@@ -18811,6 +18843,7 @@ var tmp = (function (exports) {
             if (this._expressionManager != null) {
                 this._expressionManager.updateMotion(this._model, deltaTimeSeconds);
             }
+            // 呼吸转头等
             this._model.addParameterValueById(this._idParamAngleX, this._dragX * 30);
             this._model.addParameterValueById(this._idParamAngleY, this._dragY * 30);
             this._model.addParameterValueById(this._idParamAngleZ, this._dragX * this._dragY * -30);
@@ -18834,6 +18867,15 @@ var tmp = (function (exports) {
             if (this._pose != null) {
                 this._pose.updateParameters(this._model, deltaTimeSeconds);
             }
+            var el = this.getRenderer().gl?.canvas;
+            if(el && el._udp) {
+                el._udp(this, deltaTimeSeconds);
+            }
+            var el = this.app;
+            if(el && el._udp) {
+                el._udp(this, deltaTimeSeconds);
+            }
+            
             this._model.update();
         }
         startMotion(group, no, priority, onFinishedMotionHandler, onBeganMotionHandler) {
@@ -18897,6 +18939,9 @@ var tmp = (function (exports) {
             return this.startMotion(group, no, priority, onFinishedMotionHandler, onBeganMotionHandler);
         }
         setExpression(expressionId) {
+            this.expressionName = expressionId;
+            if(expressionId==this._expressions._keyValues[0].first)
+                this.expressionName = 0;
             const motion = this._expressions.getValue(expressionId);
             if (this._debugMode) {
                 LAppPal.printMessage(`[APP]expression: [${expressionId}]`);
@@ -18914,10 +18959,14 @@ var tmp = (function (exports) {
             if (this._expressions.getSize() == 0) {
                 return;
             }
-            const no = Math.floor(Math.random() * this._expressions.getSize());
+            var no = Math.floor(Math.random() * this._expressions.getSize());
+            while(this._expressions._keyValues[no].first==this.expressionName) {
+                no = parseInt(Math.random() * this._expressions.getSize());
+            }
             for (let i = 0; i < this._expressions.getSize(); i++) {
                 if (i == no) {
                     const name = this._expressions._keyValues[i].first;
+                    console.log('name::', name);
                     this.setExpression(name);
                     return;
                 }
@@ -20128,8 +20177,18 @@ var tmp = (function (exports) {
     const logger = new Logger();
 
     LAppPal.printMessage = () => { };
+
+    function gc(c, d) {
+    	return (d||document).getElementsByClassName(c)[0];
+    }
+
     class AppSubdelegate extends LAppSubdelegate {
         initialize(canvas) {
+            // window.cube_fade=1;
+            window.isMouseDown = 0;
+            window.dwnKeys = [];
+            window.lastDwnKeys = [];
+            
             if (!this._glManager.initialize(canvas)) {
                 return false;
             }
@@ -20219,6 +20278,9 @@ var tmp = (function (exports) {
             };
         }
         onMouseMove(e) {
+            // console.log('onMouseMove::', e);
+            window.mouseX = e.clientX;
+            window.mouseY = e.clientY;
             const lapplive2dmanager = this._subdelegates.at(0).getLive2DManager();
             const { x, y } = this.transformOffset(e);
             const model = lapplive2dmanager._models.at(0);
@@ -20227,20 +20289,69 @@ var tmp = (function (exports) {
             if (model.hitTest(HitAreaNameBody, x, y)) {
                 window.dispatchEvent(new Event('live2d:hoverbody'));
             }
+            
         }
         onMouseEnd(e) {
             const lapplive2dmanager = this._subdelegates.at(0).getLive2DManager();
             const { x, y } = this.transformOffset(e);
             lapplive2dmanager.onDrag(0.0, 0.0);
             lapplive2dmanager.onTap(x, y);
+            lapplive2dmanager._models.at(0);
+            dwnKeys = [];
+        }
+        _udp(model, deltaTimeSeconds) {
+            // console.log('_udp::', model, deltaTimeSeconds, isMouseDown);
+            window.model = model;
+            var dwnTm = (Date.now()-(window.isKeyDown||0));
+            // dwnTm=999;
+            if(dwnTm<550 || dwnKeys.length) {
+                model._model.setParameterValueById("CatParamLeftHandDown", true);
+                if(model._fg) {
+                    model._fg.style.display='';
+                    if(dwnKeys.length) {
+                        var idx = 0;
+                        // if(Date.now()-window.whenKeyDown>150) idx = dwnKeys.length-1;
+                        idx = dwnKeys.length-1;
+                        model._fg.src = model._fg_src +'resources/left-keys/'+dwnKeys[idx]+'.png';
+                    }
+                    else if(lastDwnKeys.length)
+                        model._fg.src = model._fg_src +'resources/left-keys/'+lastDwnKeys[lastDwnKeys.length-1]+'.png';
+                }
+            } else {
+                model._model.setParameterValueById("CatParamLeftHandDown", false);
+                if(model._fg) {
+                    model._fg.style.display='none';
+                }
+            }
+            // model._model.setParameterValueById("CatParamStickRightDown", !!window.isMouseDown);
+            model._model.setParameterValueById("ParamMouseLeftDown", !!(window.isMouseDown&0x1));
+            model._model.setParameterValueById("ParamMouseRightDown", !!(window.isMouseDown&0x4));
+            model._model.setParameterValueByIdRemap("ParamMouseX", window.mouseX/window.innerWidth);
+            model._model.setParameterValueByIdRemap("ParamMouseY", window.mouseY/window.innerHeight);
         }
         onTap(e) {
+            window.isMouseDown ||= 1<<e.button;
+            console.log('onTap::', e, window.isMouseDown);
             const lapplive2dmanager = this._subdelegates.at(0).getLive2DManager();
             const { x, y } = this.transformOffset(e);
             const model = lapplive2dmanager._models.at(0);
             if (model.hitTest(HitAreaNameBody, x, y)) {
+                console.log('tapbody::');
                 window.dispatchEvent(new Event('live2d:tapbody'));
             }
+            console.log('model::', window.model=model);
+            var theta = 0.85, rand=Math.random();
+            if(rand>theta)
+                model.setRandomExpression();
+            else if(model.expressionName && rand>0.25) {
+                model.setExpression(model._expressions._keyValues[0].first);
+            }
+            // model.setExpression(model._expressions._keyValues[parseInt(Math.random()*model._expressionCount)].first) 
+
+            
+            // model.startRandomMotion(LAppDefine.MotionGroupIdle)
+            // model.startRandomMotion('CAT_motion')
+            
         }
         initializeEventListener() {
             this.mouseMoveEventListener = this.onMouseMove.bind(this);
@@ -20255,6 +20366,65 @@ var tmp = (function (exports) {
             document.addEventListener('pointerdown', this.tapEventListener, {
                 passive: true
             });
+            document.addEventListener('pointerup', this._on_pu = e=>{
+                window.isMouseDown &= ~(1<<e.button);
+            }, 1);
+            function gcode(e){
+                var code = e.code;
+                var key = e.key.toLowerCase();
+                if(code.startsWith('F') && key.length==2) {
+                    key = key.slice(1);
+                }
+                if(code.endsWith('Right')) code = code.slice(0, code.length-5);
+                if(code.endsWith('Left')) code = code.slice(0, code.length-4);
+                if(key=='Tab') code = 'KeyQ';
+                if(key=='CapsLock') code = 'KeyA';
+                if(key=='enter') code = 'Return';
+                if(key.length==1) {
+                    // var bb = '!@#$%^&*()-=_+'.indexOf(key)
+                    // if(bb>=0) {
+                    //     code = '1'+Math.min(6, bb);
+                    // }
+                    if(code.startsWith('Digit')) {
+                        key = code.slice(5);
+                    }
+                    if(key>='0' && key<='9') {
+                        if(key=='0'||key>'6') key = '6';
+                        code = 'Num'+key;
+                    }
+                    else if('`'.indexOf(key)>=0) {
+                        code = 'Num1';
+                    }
+                    else {
+                        var fakeKey = '';
+                        if(key>='a' && key<='z') fakeKey=key;
+                        if('uiop[]{}'.indexOf(key)>=0) fakeKey = 'y';
+                        else if('jkl;\'\\|'.indexOf(key)>=0) fakeKey = 'h';
+                        else {
+                            var bb = 'zxcvbnm,./<>?'.indexOf(key);
+                            if(bb>=0) fakeKey = 'asdfgh'.charAt(parseInt(Math.min(bb,7)/7*6));
+                        }
+                        if(fakeKey) code = 'Key'+fakeKey.toUpperCase();
+                    }
+                }
+                console.log('code::', code, key);
+                return code;
+            }
+            document.addEventListener('keydown', this._on_kd = e=>{
+                // window.isKeyDown = Date.now();
+                console.log('keydown::', e, dwnKeys);
+                window.isKeyDown = Date.now();
+                if(dwnKeys.length==0) window.whenKeyDown = Date.now();
+                var code = gcode(e);
+                if(dwnKeys.indexOf(code)<0)
+                dwnKeys.push(code);
+            }, 1);
+            document.addEventListener('keyup', this._on_kp = e=>{
+                console.log('keyup::', e);
+                lastDwnKeys = dwnKeys;
+                var code = gcode(e);
+                dwnKeys = dwnKeys.filter(item => item !== code);
+            }, 1);
         }
         releaseEventListener() {
             document.removeEventListener('mousemove', this.mouseMoveEventListener, {
@@ -20268,6 +20438,9 @@ var tmp = (function (exports) {
             document.removeEventListener('pointerdown', this.tapEventListener, {
                 passive: true
             });
+            document.removeEventListener('pointerup', this._on_pu, 1);
+            document.removeEventListener('keydown', this._on_kd, 1);
+            document.removeEventListener('keyup', this._on_kp, 1);
         }
         initializeSubdelegates() {
             this._canvases.prepareCapacity(CanvasNum);
@@ -20292,6 +20465,7 @@ var tmp = (function (exports) {
             }
         }
         changeModel(modelSettingPath) {
+            console.log('changeModel::', modelSettingPath);
             const segments = modelSettingPath.split('/');
             const modelJsonName = segments.pop();
             const modelPath = segments.join('/') + '/';
@@ -20300,7 +20474,22 @@ var tmp = (function (exports) {
             const instance = new LAppModel();
             instance.setSubdelegate(live2dManager._subdelegate);
             instance.loadAssets(modelPath, modelJsonName);
+            instance.app = this;
+            instance.src = modelSettingPath;
             live2dManager._models.pushBack(instance);
+            const tmd = window.setInterval(() => {
+                var canvas = instance.getRenderer()?.gl.canvas;
+                if(!canvas) return;
+                canvas.setAttribute('src', modelSettingPath);
+                gc('bg', canvas.parentNode).src = '';
+                gc('bg', canvas.parentNode).src = modelSettingPath.slice(0, modelSettingPath.lastIndexOf('/')+1)+'resources/background.png';
+                gc('bg', canvas.parentNode).onload = e=>{
+                    instance._fg = gc('fg', canvas.parentNode);
+                    instance._fg_src = modelSettingPath.slice(0, modelSettingPath.lastIndexOf('/')+1);
+                    //gc('fg', canvas.parentNode).src = +'resources/left-keys/KeyH.png';
+                };
+                clearInterval(tmd);
+            }, 200);
         }
         get subdelegates() {
             return this._subdelegates;

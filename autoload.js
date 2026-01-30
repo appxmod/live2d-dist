@@ -9,6 +9,8 @@
 live2d_path = (typeof live2d_path!='undefined'?live2d_path:0)||"_live2d_path_";
 if(!live2d_path.endsWith('/')) 
   live2d_path = live2d_path.slice(0, live2d_path.lastIndexOf('/')+1)
+if(!live2d_model_path.endsWith('/')) 
+live2d_model_path = live2d_model_path+'/';
 if(!live2d_path.endsWith('/')) { // debug
   // live2d_path = 'https://fastly.jsdelivr.net/npm/live2d-widgets@1.0.0-rc.6/dist/';
   // live2d_path = 'file:///I:/Forge/live2d-widget/demo/dist/';
@@ -33,8 +35,8 @@ function loadExternalResource(url, type) {
       tag = document.createElement('script');
       // tag.type = 'module';
       // fetch(url).then(e=>e.text()).then(e=>tag.textContent=e)
-      fetch(url).then(e=>e.text()).then(e=>eval(e))
-      // tag.src = url;
+      // fetch(url).then(e=>e.text()).then(e=>eval(e))
+      tag.src = url;
     }
     if (tag) {
       tag.onload = () => resolve(url);
@@ -74,8 +76,8 @@ function loadExternalResource(url, type) {
     console.log('initWidget::', window.initWidget);
     if(window.initWidget)
     initWidget({
-      waifuPath: live2d_path + 'waifu-tips.json',
-      modelPath: live2d_path+'/models',
+      waifuPath: live2d_model_path + 'model-list.json',
+      modelPath: live2d_model_path,
       // modelPath: 'http://127.0.0.1:8080/base/photos/live2d/models',
       // modelPath: 'https://fastly.jsdelivr.net/gh/fghrsh/live2d_api/model',
       // cdnPath: 'https://fastly.jsdelivr.net/gh/fghrsh/live2d_api/',

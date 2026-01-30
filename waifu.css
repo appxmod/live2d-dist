@@ -125,3 +125,12 @@
 #waifu-tool svg:hover {
 	fill: #0684bd; /* #34495e */
 }
+
+#waifu-canvas .bg, #waifu-canvas .fg{
+	position: absolute;
+	left: 0;
+	pointer-events:none;
+	border:none;
+}
+
+#waifu-canvas  img:not([src]){opacity:0;}
